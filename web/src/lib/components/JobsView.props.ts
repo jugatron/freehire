@@ -35,5 +35,6 @@ export type JobsViewProps = {
   excludeFacets?: string[];
   sidebarTop?: Snippet;
   initialParams?: string;
+  onlineCatalogue?: boolean;
   currentPage: number;
 };

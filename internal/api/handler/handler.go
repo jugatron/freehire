@@ -322,6 +322,10 @@ func Register(app *fiber.App, cfg Config) {
 	// Before any /api/v1 route: it hands them the rewritten request (signed_in_door.go).
 	mountSignedInDoor(app, mw.key)
 
+	if cfg.CatalogOnline {
+		newOnlineCatalog(cfg.Pool, cfg.Cache, searchH.userProfile).register(api, mw)
+	}
+
 	// The email preference centre. Its three public routes are unauthenticated on purpose: a
 	// person holding one of our mails must be able to turn it off without an account, so the
 	// signed token stands in for a session. The two /me routes are the same switches for a

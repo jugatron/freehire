@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { ApiError } from '#lib/api.js';
 import { serverApi, throwSearchPageError } from '#lib/server/api.js';
-import { pageExists, pageOffset, pageWithinWindow, parsePage } from '#lib/pagination.js';
+import { API_WINDOW, CATALOG_MATCH_WINDOW, FEED_WINDOW, pageExists, pageOffset, pageWithinWindow, parsePage } from '#lib/pagination.js';
 import type { PageServerLoad } from './$types';
 
 const LIMIT = 20;
@@ -27,14 +27,18 @@ export const load: PageServerLoad = async ({ url, fetch, request, setHeaders }) 
   const pageNumber = parsePage(url.searchParams);
   // Before the search, not after: a page past the window is the most expensive one
   // the URL could name, and refusing it afterwards would mean paying for it first.
-  if (!pageWithinWindow(pageNumber)) error(404, 'Page not found');
-  // Personal filters and the match sort read the caller's history, experience bank or skills. The cache hook
+  const onlineCatalogue = process.env.PUBLIC_CATALOG_ONLINE === 'true';
+  const personalMatch = params.get('sort') === 'match' || params.has('min_skill_match');
+  const cookieMatch = personalMatch && onlineCatalogue && request.headers.has('cookie');
+  const window = cookieMatch ? CATALOG_MATCH_WINDOW : onlineCatalogue ? API_WINDOW : FEED_WINDOW;
+  if (!pageWithinWindow(pageNumber, window)) error(404, 'Page not found');
+  // Personal filters read the caller's history or experience bank. The cache hook
   // keeps requests carrying a session private (see #lib/httpCache).
   const personal =
     params.get('former_employers') === 'true' ||
     params.get('watchlist') === 'true' ||
     params.get('hide_seen') === 'true' ||
-    params.get('sort') === 'match';
+    personalMatch;
   const cookie = personal ? request.headers.get('cookie') : null;
   const initial = await serverApi(fetch, cookie)
     .searchJobs(params, LIMIT, pageOffset(pageNumber))
@@ -47,6 +51,7 @@ export const load: PageServerLoad = async ({ url, fetch, request, setHeaders }) 
   // empty, self-canonical 200 — a soft 404 dressed as a listing. Page 1 always
   // stands, so a filter combination nothing matches still renders the feed's own
   // empty state rather than the site's 404.
-  if (!pageExists(pageNumber, initial.total)) error(404, 'Page not found');
-  return { initial, filterParams: params.toString(), pageNumber };
+  const pending = initial.catalogMatch && initial.catalogMatch.state !== 'ready';
+  if (!pending && !pageExists(pageNumber, initial.total, window)) error(404, 'Page not found');
+  return { initial, filterParams: params.toString(), pageNumber, onlineCatalogue };
 };

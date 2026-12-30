@@ -15,6 +15,8 @@
 
 [**Try it live →**](https://freehire.me/?utm_source=github&utm_medium=readme&utm_campaign=hero) · [Features](docs/features.md) · [Architecture](docs/architecture.md) · [Sources](#sources) · [API](#api) · [Add a source](#adding-a-source) · [Contributing](CONTRIBUTING.md)
 
+[Run this fork locally and search in Vietnam](docs/local-vietnam.md)
+
 [![Live](https://img.shields.io/badge/live-freehire.me-0a0a0a)](https://freehire.me/?utm_source=github&utm_medium=readme&utm_campaign=badge)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Go version](https://img.shields.io/github/go-mod/go-version/strelov1/freehire)

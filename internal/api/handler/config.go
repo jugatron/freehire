@@ -42,6 +42,7 @@ type Config struct {
 	// Cache holds values that are expensive to compute and identical for every caller, today the catalogue-scale snapshot
 	// (internal/ingest/catalogstats). Optional: nil degrades the figures to their approximations, as an unreachable backend does.
 	Cache                   cache.Cache
+	CatalogOnline           bool
 	FrontendOrigin          string
 	AuthIntrospectionSecret string
 	JWTSecret               string

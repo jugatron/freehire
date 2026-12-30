@@ -35,10 +35,15 @@
 />
 
 <div class="mx-auto w-full max-w-6xl px-4 py-6">
+  {#if data.onlineCatalogue}
+    <p class="mb-4 rounded-lg border border-emerald-700/30 bg-emerald-500/5 px-4 py-3 text-sm">
+      Online catalogue from freehire.me. Your account, CV and tracking stay on this installation.
+    </p>
+  {/if}
   <!-- Primary heading kept for search engines and assistive tech, but visually
        hidden: the page's purpose is clear from the feed and onboarding banner, so
        the on-screen title was redundant. sr-only takes no layout space. -->
   <h1 class="sr-only">Tech jobs</h1>
   <h2 class="sr-only">Job listings</h2>
-  <JobsView initial={data.initial} initialParams={data.filterParams} currentPage={data.pageNumber} />
+  <JobsView initial={data.initial} initialParams={data.filterParams} currentPage={data.pageNumber} onlineCatalogue={data.onlineCatalogue} />
 </div>

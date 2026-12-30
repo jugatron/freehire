@@ -7,7 +7,14 @@ import type { components } from '#lib/generated/api.js';
 
 /** A page of list items, optionally the total matching the query (endpoints that
  *  report one), and whether more remain. */
+export interface CatalogMatchProgress {
+  state: 'scanning' | 'ready' | 'narrow' | 'busy' | 'error';
+  scanned: number;
+  expected: number;
+}
+
 export interface Slice<T> {
+  catalogMatch?: CatalogMatchProgress;
   items: T[];
   total?: number;
   /** `total` counts what has been read so far, not everything that matches. */
@@ -30,7 +37,7 @@ export interface CompanyDetail {
 
 export interface Page<T> {
   data: T[];
-  meta: ListMeta;
+  meta: ListMeta & { catalog_match?: CatalogMatchProgress };
 }
 
 /** What the public unsubscribe page shows. Deliberately small: the token that opens

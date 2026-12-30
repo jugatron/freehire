@@ -78,6 +78,7 @@ type Settings struct {
 	// Meilisearch backs job search and the reindex command. MeiliKey empty disables search;
 	// the server still starts (enforced at the call site, not here).
 	MeiliURL string
+	CatalogOnline bool
 	MeiliKey string
 
 	// RedisURL backs shared application caches. Required (no disabled mode), so it only has a
@@ -333,6 +334,7 @@ func Load() Settings {
 		MailboxDomain:                  os.Getenv("MAILBOX_DOMAIN"),
 		TypesafeAPIKey:                 os.Getenv("TYPESAFE_API_KEY"),
 		MeiliURL:                       env("MEILI_URL", "http://localhost:7700"),
+		CatalogOnline:         envBool("CATALOG_ONLINE", false),
 		MeiliKey:                       os.Getenv("MEILI_MASTER_KEY"),
 		RedisURL:                       env("REDIS_URL", "redis://localhost:6379/0"),
 

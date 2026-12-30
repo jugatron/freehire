@@ -4,6 +4,7 @@
 // here. Owns the load / append / in-flight / error state; views only render.
 
 import { ApiError, type Slice } from './api';
+import type { CatalogMatchProgress } from './api-types';
 
 type FetchSlice<T> = (limit: number, offset: number) => Promise<Slice<T>>;
 
@@ -66,6 +67,7 @@ export class Paginator<T> {
   total = $state(0);
   // The total is a minimum ("at least"): the server stopped reading before the end.
   totalIsLowerBound = $state(false);
+  catalogMatch = $state.raw<CatalogMatchProgress>();
 
   #fetch: FetchSlice<T>;
   #limit: number;
@@ -106,6 +108,7 @@ export class Paginator<T> {
     this.items = this.#dedupe(slice.items);
     this.total = slice.total ?? 0;
     this.totalIsLowerBound = slice.totalIsLowerBound ?? false;
+    this.catalogMatch = slice.catalogMatch;
     this.hasMore = slice.hasMore;
     this.status = 'ready';
   }
@@ -133,6 +136,7 @@ export class Paginator<T> {
       this.items = this.#dedupe(slice.items);
       this.total = slice.total ?? 0;
       this.totalIsLowerBound = slice.totalIsLowerBound ?? false;
+      this.catalogMatch = slice.catalogMatch;
       this.hasMore = slice.hasMore;
       this.status = 'ready';
     } catch (error) {
@@ -154,6 +158,7 @@ export class Paginator<T> {
       this.items = [...this.items, ...this.#dedupe(slice.items)];
       this.total = slice.total ?? 0;
       this.totalIsLowerBound = slice.totalIsLowerBound ?? false;
+      this.catalogMatch = slice.catalogMatch;
       this.hasMore = slice.hasMore;
     } catch {
       this.loadMoreError = true;

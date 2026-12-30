@@ -15,7 +15,7 @@
   import { ensureDismissedLoaded, isDismissed } from '#lib/dismissedJobs.svelte.js';
   import { pinScope } from '#lib/feedScope.js';
   import { Paginator } from '#lib/paginated.svelte.js';
-  import { pageCount, pageOffset, resumePage } from '#lib/pagination.js';
+  import { API_WINDOW, CATALOG_MATCH_WINDOW, FEED_WINDOW, pageCount, pageOffset, resumePage } from '#lib/pagination.js';
   import Pagination from './Pagination.svelte';
   import JobsEmptyState from './JobsEmptyState.svelte';
   import {
@@ -52,7 +52,7 @@
   import { FeedCounts } from './feedCounts.svelte';
   import { HiddenJobUndo } from './hiddenJobUndo.svelte';
 
-  let { initial, scope = {}, excludeFacets = [], sidebarTop, initialParams, currentPage }: JobsViewProps = $props();
+  let { initial, scope = {}, excludeFacets = [], sidebarTop, initialParams, currentPage, onlineCatalogue = false }: JobsViewProps = $props();
 
   // Standalone /jobs (no fixed scope) hands its text search to the header; an
   // embedded, scoped instance (e.g. a company page) keeps its own inline input.
@@ -174,8 +174,9 @@
 
   // Under best match the server applies the threshold across the whole ranking, so the
   // page is used as served; under any other ordering the browser still trims the page.
-  const serverMatch = $derived(minMatch != null && selectedSort === 'match');
-  const matchSortHint = $derived(minMatch != null && selectedSort !== 'match');
+  const catalogMatch = $derived(jobs.catalogMatch);
+  const serverMatch = $derived(minMatch != null && (catalogMatch != null || (!onlineCatalogue && selectedSort === 'match')));
+  const matchSortHint = $derived(!onlineCatalogue && minMatch != null && selectedSort !== 'match');
 
   // Which date the above-list select bounds. Not $derived: the flag is a runtime env
   // value read once at module load, and it cannot change while the page is mounted.
@@ -250,6 +251,15 @@
     next.start(offset);
     jobs = next;
   }
+
+  // Repeat only the local status/read request. The server owns the shared scan.
+  $effect(() => {
+    if (catalogMatch?.state !== 'scanning' && catalogMatch?.state !== 'busy') return;
+    const current = jobs;
+    const offset = pageOffset(activePage);
+    const timer = setTimeout(() => void current.start(offset), 5000);
+    return () => clearTimeout(timer);
+  });
 
   function retrySearch() {
     feedCounts.refresh();
@@ -430,13 +440,32 @@
     <ListToolbar
       total={displayItems.length > 0 ? listTotal : null}
       unit={listTotal === 1 ? 'job' : 'jobs'}
-      atLeast={serverMatch && jobs.totalIsLowerBound}
+      atLeast={(catalogMatch != null || serverMatch) && jobs.totalIsLowerBound}
       settled={jobs.status === 'ready'}
       announceKey={resultSetKey}
       onSwipe={standalone ? openSwipe : undefined}
       controls={listControls}
       leading={standalone ? mapButton : undefined}
     />
+
+    {#if catalogMatch?.state === 'scanning'}
+      <p class="mb-3 text-sm text-muted-foreground" role="status">
+        Comparing {catalogMatch.scanned.toLocaleString('en-US')}{#if catalogMatch.expected > 0}
+          of about {Math.max(catalogMatch.expected, catalogMatch.scanned).toLocaleString('en-US')}{/if}
+        jobs. Results update while the catalogue loads.
+      </p>
+    {:else if catalogMatch?.state === 'busy'}
+      <p class="mb-3 text-sm text-muted-foreground" role="status">Waiting for other searches to finish.</p>
+    {:else if catalogMatch?.state === 'narrow'}
+      <p class="mb-3 text-sm text-muted-foreground" role="status">
+        Narrow this search by date, location, or specialization so all its jobs can be compared.
+      </p>
+    {:else if catalogMatch?.state === 'error'}
+      <p class="mb-3 text-sm text-muted-foreground" role="status">
+        Freehire could only read part of this search.
+        <button type="button" class="underline" onclick={() => reloadList(pageOffset(activePage))}>Retry</button>
+      </p>
+    {/if}
 
     <JobsFeedNotices
       {nudge}
@@ -456,12 +485,12 @@
       </States>
     {:else if jobs.status === 'error'}
       <JobSearchError error={jobs.error} onRetry={retrySearch} />
-    {:else if displayItems.length === 0}
+    {:else if displayItems.length === 0 && (!catalogMatch || catalogMatch.state === 'ready')}
       <JobsEmptyState
         kind={formerEmployersApplied ? 'formerEmployers' : watchlistApplied ? 'watchlist' : 'none'}
         onRelax={standalone && relaxTarget ? relaxFeed : undefined}
       />
-    {:else}
+    {:else if displayItems.length > 0}
       <JobsFeedList
         jobs={visibleJobs}
         {clientMatches}
@@ -477,12 +506,14 @@
            neared the end of it and put the footer permanently out of reach.
            `pageCount` caps at the deepest page the search API will serve, so no
            link here walks into its "pagination too deep" 400. -->
-      <Pagination
-        current={activePage}
-        total={pageCount(jobs.total)}
-        pathname={page.url.pathname}
-        params={filters.params}
-      />
+      {#if !catalogMatch || catalogMatch.state === 'ready'}
+        <Pagination
+          current={activePage}
+          total={pageCount(jobs.total, catalogMatch ? CATALOG_MATCH_WINDOW : onlineCatalogue ? API_WINDOW : FEED_WINDOW)}
+          pathname={page.url.pathname}
+          params={filters.params}
+        />
+      {/if}
     {/if}
   </div>
 </div>

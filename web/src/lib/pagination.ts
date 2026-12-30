@@ -25,6 +25,9 @@ export const PAGE_SIZE = 20;
  *  hand every visitor the API's 400 instead of our 404. */
 export const API_WINDOW = 10000;
 
+/** The personal catalogue ranking is paged locally after the upstream scan. */
+export const CATALOG_MATCH_WINDOW = 100000;
+
 /** How deep the site's own listings page — deliberately a fraction of API_WINDOW.
  *
  *  Depth is not free even well inside the API's ceiling: measured on prod 2026-09-20,
@@ -89,8 +92,8 @@ export function resumePage(routeSearch: string, addressSearch: string, routePage
  *
  *  Both checks are needed and neither implies the other: this one refuses page 900 of
  *  anything, `pageExists` refuses page 40 of a listing holding thirty rows. */
-export function pageWithinWindow(page: number): boolean {
-  return page <= MAX_PAGE;
+export function pageWithinWindow(page: number, window = FEED_WINDOW): boolean {
+  return page <= window / PAGE_SIZE;
 }
 
 /** Row offset the given page starts at. */
@@ -100,9 +103,9 @@ export function pageOffset(page: number): number {
 
 /** How many pages `total` matches make, capped at what the API will serve. Always
  *  at least 1: an empty result set is still one (empty) page. */
-export function pageCount(total: number | undefined): number {
+export function pageCount(total: number | undefined, window = FEED_WINDOW): number {
   if (!total || total <= 0) return 1;
-  return Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGE);
+  return Math.min(Math.ceil(total / PAGE_SIZE), window / PAGE_SIZE);
 }
 
 /** Whether `page` addresses rows that exist, which is what a listing `load` has to
@@ -116,8 +119,8 @@ export function pageCount(total: number | undefined): number {
  *
  *  Page 1 always exists: a listing with nothing in it today is still a real landing
  *  page, and 404-ing it would drop a URL that refills tomorrow. */
-export function pageExists(page: number, total: number | undefined): boolean {
-  return page <= pageCount(total);
+export function pageExists(page: number, total: number | undefined, window = FEED_WINDOW): boolean {
+  return page <= pageCount(total, window);
 }
 
 /** Page numbers to render as links, with `null` marking an elided run.

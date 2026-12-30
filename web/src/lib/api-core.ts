@@ -141,6 +141,7 @@ export function toSlice<T>(page: Page<T>, offset: number): Slice<T> {
   return {
     items: page.data,
     total: page.meta.total,
+    ...(page.meta.catalog_match ? { catalogMatch: page.meta.catalog_match } : {}),
     ...(page.meta.total_is_lower_bound ? { totalIsLowerBound: true } : {}),
     hasMore: offset + page.data.length < page.meta.total,
   };

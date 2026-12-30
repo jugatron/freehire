@@ -364,6 +364,7 @@ func runServer(cfg config.Settings) error {
 		AgentViews:                     agentViews,
 		APIUsage:                       apiUsage,
 		Cache:                          cache.NewRedisCache(redisClient),
+		CatalogOnline:                  cfg.CatalogOnline,
 		FrontendOrigin:                 cfg.FrontendOrigin,
 		AuthIntrospectionSecret:        cfg.AuthIntrospectionSecret,
 		JWTSecret:                      cfg.JWTSecret,
